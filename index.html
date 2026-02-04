@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>소비로 알아보는 나의 투자 성향</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Pretendard', -apple-system, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            margin: 20px 0;
+        }
+        
+        h1 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 40px;
+        }
+        
+        .step {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            position: relative;
+        }
+        
+        .step::after {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            width: 100%;
+            height: 2px;
+            background: #ddd;
+            z-index: -1;
+        }
+        
+        .step:last-child::after {
+            display: none;
+        }
+        
+        .step.active .step-number {
+            background: #667eea;
+            color: white;
+        }
+        
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ddd;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        
+        .input-group {
+            margin-bottom: 25px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+        
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .expense-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .radio-label {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .radio-label:hover {
+            border-color: #667eea;
+        }
+        
+        input[type="radio"] {
+            display: none;
+        }
+        
+        input[type="radio"]:checked + .radio-label {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .btn:hover {
+            background: #5568d3;
+        }
+        
+        .result-profile {
+            text-align: center;
+            padding: 30px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            border-radius: 15px;
+            margin: 30px 0;
+        }
+        
+        .profile-badge {
+            display: inline-block;
+            padding: 10px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 25px;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+        
+        .etf-recommendation {
+            margin: 20px 0;
+            padding: 20px;
+            border-left: 4px solid #667eea;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .etf-type {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+            margin-bottom: 5px;
+        }
+        
+        .etf-ratio {
+            display: inline-block;
+            padding: 4px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        
+        .etf-reason {
+            color: #666;
+            margin-top: 10px;
+            line-height: 1.6;
+        }
+        
+        .info-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .info-box strong {
+            color: #856404;
+        }
+        
+        /* 로딩 화면 스타일 */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(102, 126, 234, 0.95);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        
+        .loading-overlay.show {
+            display: flex;
+        }
+        
+        .loading-spinner {
+            width: 60px;
+            height: 60px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: white;
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        
+        .theme-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px dashed #ddd;
+        }
+        
+        .theme-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .theme-badge {
+            background: #ff6b6b;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 로딩 화면 -->
+        <div id="loadingOverlay" class="loading-overlay">
+            <div class="loading-spinner"></div>
+            <div class="loading-text">🤖 AI 분석 중...</div>
+        </div>
+
+        <!-- 1. 랜딩 페이지 -->
+        <div id="landing" class="card">
+            <h1>💰 소비로 알아보는 나의 투자 성향</h1>
+            <p class="subtitle">당신의 소비 패턴으로 맞춤 ETF 유형을 추천해드려요</p>
+            
+            <div style="margin: 30px 0;">
+                <h3>🎯 이런 분들께 추천해요</h3>
+                <ul style="line-height: 2; margin-left: 20px; color: #666;">
+                    <li>처음 투자를 시작하려는 초보 투자자</li>
+                    <li>내 소비 성향에 맞는 투자 방법이 궁금한 분</li>
+                    <li>ETF가 무엇인지 알고 싶은 분</li>
+                    <li>복잡한 금융 용어 없이 쉽게 이해하고 싶은 분</li>
+                </ul>
+            </div>
+            
+            <div class="info-box">
+                <strong>📌 참고사항</strong><br>
+                이 서비스는 교육 목적의 프로젝트입니다. 실제 금융 상품 구매는 전문가와 상담 후 결정하세요.
+            </div>
+            
+            <button class="btn" onclick="startSurvey()">시작하기</button>
+        </div>
+
+        <!-- 2. Step 1: 소비 데이터 입력 -->
+        <div id="step1" class="card" style="display:none;">
+            <div class="step-indicator">
+                <div class="step active">
+                    <div class="step-number">1</div>
+                    <div>소비 입력</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">2</div>
+                    <div>성향 체크</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div>재무 상태</div>
+                </div>
+            </div>
+            
+            <h2>📊 월 소비 패턴을 알려주세요</h2>
+            <p class="subtitle">지난 달 기준으로 입력해주세요 (단위: 원)</p>
+            
+            <div class="input-group">
+                <label>💵 월 수입 (세후)</label>
+                <input type="number" id="income" placeholder="예: 3000000">
+            </div>
+            
+            <h3 style="margin: 30px 0 20px 0;">월별 지출 항목</h3>
+            <div class="expense-grid">
+                <div class="input-group">
+                    <label>🍜 식비</label>
+                    <input type="number" id="food" placeholder="500000">
+                </div>
+                <div class="input-group">
+                    <label>🚗 교통비</label>
+                    <input type="number" id="transport" placeholder="150000">
+                </div>
+                <div class="input-group">
+                    <label>🏠 주거비</label>
+                    <input type="number" id="housing" placeholder="600000">
+                </div>
+                <div class="input-group">
+                    <label>🎬 문화/여가</label>
+                    <input type="number" id="culture" placeholder="200000">
+                </div>
+                <div class="input-group">
+                    <label>🛍️ 쇼핑</label>
+                    <input type="number" id="shopping" placeholder="300000">
+                </div>
+                <div class="input-group">
+                    <label>💊 건강/의료</label>
+                    <input type="number" id="health" placeholder="100000">
+                </div>
+                <div class="input-group">
+                    <label>📚 교육/자기계발</label>
+                    <input type="number" id="education" placeholder="150000">
+                </div>
+                <div class="input-group">
+                    <label>✈️ 해외 소비</label>
+                    <input type="number" id="overseas" placeholder="0">
+                </div>
+                <div class="input-group">
+                    <label>📱 구독 서비스</label>
+                    <input type="number" id="subscription" placeholder="50000">
+                </div>
+                <div class="input-group">
+                    <label>💳 저축/투자</label>
+                    <input type="number" id="savings" placeholder="850000">
+                </div>
+            </div>
+            
+            <button class="btn" onclick="goToStep2()" style="margin-top: 30px;">다음 단계</button>
+        </div>
+
+        <!-- 3. Step 2: 소비 성향 설문 -->
+        <div id="step2" class="card" style="display:none;">
+            <div class="step-indicator">
+                <div class="step">
+                    <div class="step-number">✓</div>
+                    <div>소비 입력</div>
+                </div>
+                <div class="step active">
+                    <div class="step-number">2</div>
+                    <div>성향 체크</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">3</div>
+                    <div>재무 상태</div>
+                </div>
+            </div>
+            
+            <h2>🤔 당신의 소비 성향은?</h2>
+            <p class="subtitle">솔직하게 답변해주세요</p>
+            
+            <div class="input-group">
+                <label>Q1. 계획에 없던 물건을 충동적으로 구매하는 편인가요?</label>
+                <div class="radio-group">
+                    <input type="radio" name="impulse" value="1" id="impulse1">
+                    <label class="radio-label" for="impulse1">전혀 아님</label>
+                    
+                    <input type="radio" name="impulse" value="3" id="impulse3">
+                    <label class="radio-label" for="impulse3">보통</label>
+                    
+                    <input type="radio" name="impulse" value="5" id="impulse5">
+                    <label class="radio-label" for="impulse5">매우 그럼</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Q2. 구매 전 가격 비교를 철저히 하는 편인가요?</label>
+                <div class="radio-group">
+                    <input type="radio" name="price" value="1" id="price1">
+                    <label class="radio-label" for="price1">전혀 아님</label>
+                    
+                    <input type="radio" name="price" value="3" id="price3">
+                    <label class="radio-label" for="price3">보통</label>
+                    
+                    <input type="radio" name="price" value="5" id="price5">
+                    <label class="radio-label" for="price5">매우 그럼</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Q3. 물건보다 경험(여행, 공연)에 돈을 쓰는 편인가요?</label>
+                <div class="radio-group">
+                    <input type="radio" name="experience" value="1" id="exp1">
+                    <label class="radio-label" for="exp1">전혀 아님</label>
+                    
+                    <input type="radio" name="experience" value="3" id="exp3">
+                    <label class="radio-label" for="exp3">보통</label>
+                    
+                    <input type="radio" name="experience" value="5" id="exp5">
+                    <label class="radio-label" for="exp5">매우 그럼</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>Q4. 장기적인 목표를 위해 현재 소비를 줄일 수 있나요?</label>
+                <div class="radio-group">
+                    <input type="radio" name="planning" value="1" id="plan1">
+                    <label class="radio-label" for="plan1">어려움</label>
+                    
+                    <input type="radio" name="planning" value="3" id="plan3">
+                    <label class="radio-label" for="plan3">보통</label>
+                    
+                    <input type="radio" name="planning" value="5" id="plan5">
+                    <label class="radio-label" for="plan5">가능함</label>
+                </div>
+            </div>
+            
+            <button class="btn" onclick="goToStep3()" style="margin-top: 30px;">다음 단계</button>
+        </div>
+
+        <!-- 4. Step 3: 재무 상태 -->
+        <div id="step3" class="card" style="display:none;">
+            <div class="step-indicator">
+                <div class="step">
+                    <div class="step-number">✓</div>
+                    <div>소비 입력</div>
+                </div>
+                <div class="step">
+                    <div class="step-number">✓</div>
+                    <div>성향 체크</div>
+                </div>
+                <div class="step active">
+                    <div class="step-number">3</div>
+                    <div>재무 상태</div>
+                </div>
+            </div>
+            
+            <h2>💼 재무 상태를 체크해주세요</h2>
+            <p class="subtitle">안전한 투자를 위한 마지막 단계예요</p>
+            
+            <div class="input-group">
+                <label>비상금 보유 여부 (월 지출의 3배 이상)</label>
+                <div class="radio-group">
+                    <input type="radio" name="emergency" value="true" id="emg_yes">
+                    <label class="radio-label" for="emg_yes">있음</label>
+                    
+                    <input type="radio" name="emergency" value="false" id="emg_no">
+                    <label class="radio-label" for="emg_no">없음</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>투자 경험</label>
+                <div class="radio-group">
+                    <input type="radio" name="experience_inv" value="0" id="inv0">
+                    <label class="radio-label" for="inv0">없음</label>
+                    
+                    <input type="radio" name="experience_inv" value="1" id="inv1">
+                    <label class="radio-label" for="inv1">1년 미만</label>
+                    
+                    <input type="radio" name="experience_inv" value="3" id="inv3">
+                    <label class="radio-label" for="inv3">1-3년</label>
+                    
+                    <input type="radio" name="experience_inv" value="5" id="inv5">
+                    <label class="radio-label" for="inv5">3년 이상</label>
+                </div>
+            </div>
+            
+            <div class="input-group">
+                <label>대출/부채 비율 (월 수입 대비 %)</label>
+                <input type="number" id="debt" placeholder="예: 30 (30%)" min="0" max="100">
+                <small style="color: #999;">예) 월급 300만원, 대출상환 90만원 → 30%</small>
+            </div>
+            
+            <button class="btn" onclick="analyzeAndShowResult()" style="margin-top: 30px;">분석 결과 보기</button>
+        </div>
+
+        <!-- 5. 결과 페이지 -->
+        <div id="result" class="card" style="display:none;">
+            <h1>✨ 분석 완료!</h1>
+            
+            <div class="result-profile">
+                <div class="profile-badge" id="profileBadge">보수형 투자자</div>
+                <p id="profileDesc" style="font-size: 1.1em; color: #555; line-height: 1.8;"></p>
+            </div>
+            
+            <h2 style="margin-top: 40px;">📈 추천 ETF 유형 (기본 포트폴리오)</h2>
+            <p class="subtitle">당신의 투자 성향에 맞는 기본 구성이에요</p>
+            
+            <div id="recommendations"></div>
+            
+            <div id="themeRecommendations"></div>
+            
+            <div class="info-box" style="margin-top: 30px;">
+                <strong>💡 ETF란?</strong><br>
+                상장지수펀드(ETF)는 주식처럼 거래되는 펀드로, 여러 종목에 분산 투자할 수 있어 초보 투자자에게 적합합니다.
+                추천된 '유형'을 참고하여 증권사 앱에서 관련 상품을 찾아보세요!
+            </div>
+            
+            <button class="btn" onclick="location.reload()">다시 시작하기</button>
+        </div>
+    </div>
+
+    <script>
+        let userData = {};
+        
+        function startSurvey() {
+            document.getElementById('landing').style.display = 'none';
+            document.getElementById('step1').style.display = 'block';
+        }
+        
+        function goToStep2() {
+            // 데이터 수집
+            userData.monthly_income = parseInt(document.getElementById('income').value) || 0;
+            userData.expenses = {
+                food: parseInt(document.getElementById('food').value) || 0,
+                transport: parseInt(document.getElementById('transport').value) || 0,
+                housing: parseInt(document.getElementById('housing').value) || 0,
+                culture: parseInt(document.getElementById('culture').value) || 0,
+                shopping: parseInt(document.getElementById('shopping').value) || 0,
+                health: parseInt(document.getElementById('health').value) || 0,
+                education: parseInt(document.getElementById('education').value) || 0,
+                overseas: parseInt(document.getElementById('overseas').value) || 0,
+                subscription: parseInt(document.getElementById('subscription').value) || 0
+            };
+            userData.savings = parseInt(document.getElementById('savings').value) || 0;
+            
+            // 유효성 검사 1: 월 수입
+            if (userData.monthly_income === 0) {
+                alert('월 수입을 입력해주세요!');
+                return;
+            }
+            
+            // 유효성 검사 2: 모든 지출이 0인지 확인
+            const totalExpense = Object.values(userData.expenses).reduce((a,b) => a+b, 0);
+            if (totalExpense === 0 && userData.savings === 0) {
+                alert('최소 한 개 이상의 지출 항목을 입력해주세요!');
+                return;
+            }
+            
+            document.getElementById('step1').style.display = 'none';
+            document.getElementById('step2').style.display = 'block';
+        }
+        
+        function goToStep3() {
+            // 설문 데이터 수집
+            userData.survey = {
+                impulse_buying: parseInt(document.querySelector('input[name="impulse"]:checked')?.value) || 3,
+                price_sensitivity: parseInt(document.querySelector('input[name="price"]:checked')?.value) || 3,
+                experience_spending: parseInt(document.querySelector('input[name="experience"]:checked')?.value) || 3,
+                future_planning: parseInt(document.querySelector('input[name="planning"]:checked')?.value) || 3
+            };
+            
+            document.getElementById('step2').style.display = 'none';
+            document.getElementById('step3').style.display = 'block';
+        }
+        
+        function analyzeAndShowResult() {
+            // 재무 상태 수집
+            userData.financialHealth = {
+                emergency_fund: document.querySelector('input[name="emergency"]:checked')?.value === 'true',
+                investment_experience: parseInt(document.querySelector('input[name="experience_inv"]:checked')?.value) || 0,
+                debt_ratio: parseInt(document.getElementById('debt').value) || 0
+            };
+            
+            // 로딩 화면 표시
+            document.getElementById('loadingOverlay').classList.add('show');
+            document.getElementById('step3').style.display = 'none';
+            
+            // 2초 후 분석 결과 표시
+            setTimeout(() => {
+                // 분석 실행
+                const result = calculateInvestmentProfile(userData);
+                
+                // 결과 표시
+                displayResult(result);
+                
+                // 로딩 화면 숨기고 결과 페이지 표시
+                document.getElementById('loadingOverlay').classList.remove('show');
+                document.getElementById('result').style.display = 'block';
+            }, 2000);
+        }
+        
+        function calculateInvestmentProfile(userData) {
+            let scores = {
+                stability: 0,
+                growth: 0,
+                liquidity: 0,
+                theme: {}
+            };
+            
+            // 저축률 계산
+            const savingsRate = (userData.savings / userData.monthly_income) * 100;
+            if (savingsRate >= 30) scores.stability += 30;
+            else if (savingsRate >= 20) scores.stability += 20;
+            else scores.stability += 10;
+            
+            // 총 지출 계산
+            const totalExpense = Object.values(userData.expenses).reduce((a,b) => a+b, 0);
+            
+            // 주거비 비중
+            if (totalExpense > 0) {
+                const housingRatio = (userData.expenses.housing / totalExpense) * 100;
+                if (housingRatio > 40) scores.stability += 20;
+                
+                // 문화/여가 소비
+                const cultureRatio = (userData.expenses.culture / totalExpense) * 100;
+                if (cultureRatio > 15) {
+                    scores.growth += 15;
+                    scores.theme.entertainment = 20;
+                }
+            }
+            
+            // 해외 소비
+            if (userData.expenses.overseas > 200000) {
+                scores.theme.global = 25;
+            }
+            
+            // 구독 서비스
+            if (userData.expenses.subscription > 30000) {
+                scores.theme.technology = 20;
+            }
+            
+            // 설문 반영
+            if (userData.survey.future_planning >= 4) {
+                scores.growth += 20;
+                scores.liquidity -= 10;
+            }
+            
+            if (userData.survey.impulse_buying >= 4) {
+                scores.liquidity += 20;
+                scores.stability -= 10;
+            }
+            
+            // 재무 건전성
+            if (userData.financialHealth.emergency_fund) {
+                scores.growth += 15;
+            } else {
+                scores.stability += 20;
+            }
+            
+            if (userData.financialHealth.debt_ratio > 50) {
+                scores.stability += 25;
+                scores.growth -= 20;
+            }
+            
+            // 정규화
+            scores.stability = Math.max(0, Math.min(100, scores.stability));
+            scores.growth = Math.max(0, Math.min(100, scores.growth));
+            scores.liquidity = Math.max(0, Math.min(100, scores.liquidity));
+            
+            // 프로필 분류
+            let profile;
+            if (scores.stability >= 60 || scores.growth < 30) {
+                profile = "conservative";
+            } else if (scores.growth >= 60 && scores.stability < 40) {
+                profile = "aggressive";
+            } else {
+                profile = "moderate";
+            }
+            
+            return {
+                scores: scores,
+                profile: profile,
+                recommendations: generateETFRecommendation(profile, scores)
+            };
+        }
+        
+        function generateETFRecommendation(profile, scores) {
+            const basePortfolio = {
+                conservative: [
+                    { type: "국채 ETF", ratio: 40, reason: "안정적인 수익을 추구하며, 원금 손실 위험이 낮아요" },
+                    { type: "배당 ETF", ratio: 30, reason: "정기적으로 배당금을 받아 현금 흐름을 만들어요" },
+                    { type: "종합 주식 ETF", ratio: 30, reason: "코스피200 같은 대형주에 분산 투자해요" }
+                ],
+                moderate: [
+                    { type: "종합 주식 ETF", ratio: 50, reason: "국내외 주식 시장에 균형있게 투자해요" },
+                    { type: "섹터 ETF", ratio: 25, reason: "IT, 금융 등 특정 산업에 투자해요" },
+                    { type: "배당 ETF", ratio: 25, reason: "안정성을 위한 배당주 투자예요" }
+                ],
+                aggressive: [
+                    { type: "성장주 ETF", ratio: 40, reason: "높은 성장 가능성을 가진 기업에 투자해요" },
+                    { type: "테마 섹터 ETF", ratio: 35, reason: "AI, 바이오 등 미래 유망 산업에 집중 투자해요" },
+                    { type: "종합 주식 ETF", ratio: 25, reason: "기본적인 포트폴리오 분산이에요" }
+                ]
+            };
+            
+            let recommendations = {
+                base: [...basePortfolio[profile]],
+                theme: []
+            };
+            
+            // 테마 추가 (기본 포트폴리오와 별도로 관리)
+            if (scores.theme.global && scores.theme.global > 20) {
+                recommendations.theme.push({
+                    type: "글로벌 ETF",
+                    reason: "해외 소비가 많은 패턴을 반영해 글로벌 시장에 투자해요"
+                });
+            }
+            
+            if (scores.theme.technology && scores.theme.technology > 15) {
+                recommendations.theme.push({
+                    type: "IT/테크 섹터 ETF",
+                    reason: "디지털 서비스를 많이 이용하는 패턴을 반영했어요"
+                });
+            }
+            
+            if (scores.theme.entertainment && scores.theme.entertainment > 15) {
+                recommendations.theme.push({
+                    type: "엔터테인먼트/소비재 ETF",
+                    reason: "문화·여가 소비 성향을 반영했어요"
+                });
+            }
+            
+            return recommendations;
+        }
+        
+        function displayResult(result) {
+            const profileNames = {
+                conservative: "보수형 투자자",
+                moderate: "중립형 투자자",
+                aggressive: "공격형 투자자"
+            };
+            
+            const profileDescs = {
+                conservative: "안정적인 수익을 추구하며, 원금 보존을 중요하게 생각하시는군요. 꾸준한 저축 습관이 돋보여요!",
+                moderate: "적절한 위험을 감수하며 균형잡힌 수익을 추구하시는군요. 안정과 성장의 조화를 추구하시네요!",
+                aggressive: "높은 수익을 위해 위험을 감수할 의향이 있으시군요. 미래 지향적이고 도전적인 성향이에요!"
+            };
+            
+            document.getElementById('profileBadge').textContent = profileNames[result.profile];
+            document.getElementById('profileDesc').textContent = profileDescs[result.profile];
+            
+            // 기본 포트폴리오 표시
+            const recsDiv = document.getElementById('recommendations');
+            recsDiv.innerHTML = '';
+            
+            result.recommendations.base.forEach(rec => {
+                const etfDiv = document.createElement('div');
+                etfDiv.className = 'etf-recommendation';
+                etfDiv.innerHTML = `
+                    <div class="etf-type">
+                        ${rec.type}
+                        <span class="etf-ratio">${rec.ratio}%</span>
+                    </div>
+                    <div class="etf-reason">${rec.reason}</div>
+                `;
+                recsDiv.appendChild(etfDiv);
+            });
+            
+            // 테마 추천 표시 (있는 경우에만)
+            const themeDiv = document.getElementById('themeRecommendations');
+            themeDiv.innerHTML = '';
+            
+            if (result.recommendations.theme.length > 0) {
+                themeDiv.innerHTML = `
+                    <div class="theme-section">
+                        <h3>
+                            <span>🎯 추가 추천 테마</span>
+                            <span class="theme-badge">맞춤 추천</span>
+                        </h3>
+                        <p class="subtitle" style="margin-top: 0;">당신의 소비 패턴을 반영한 추가 투자 아이디어에요</p>
+                    </div>
+                `;
+                
+                result.recommendations.theme.forEach(rec => {
+                    const etfDiv = document.createElement('div');
+                    etfDiv.className = 'etf-recommendation';
+                    etfDiv.style.borderLeft = '4px solid #ff6b6b';
+                    etfDiv.innerHTML = `
+                        <div class="etf-type" style="color: #ff6b6b;">
+                            ${rec.type}
+                        </div>
+                        <div class="etf-reason">${rec.reason}</div>
+                    `;
+                    themeDiv.appendChild(etfDiv);
+                });
+                
+                // 안내 문구
+                const noteDiv = document.createElement('div');
+                noteDiv.className = 'info-box';
+                noteDiv.style.background = '#ffe8e8';
+                noteDiv.style.borderLeft = '4px solid #ff6b6b';
+                noteDiv.innerHTML = `
+                    <strong>📌 추가 추천이란?</strong><br>
+                    기본 포트폴리오(100%)에 더해, 여유 자금이 있다면 고려해볼 수 있는 선택적 투자 아이디어입니다.
+                `;
+                themeDiv.appendChild(noteDiv);
+            }
+        }
+    </script>
+</body>
+</html>
